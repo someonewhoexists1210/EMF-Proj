@@ -12,7 +12,7 @@ The solution is affordable, non-invasive, and designed for low-income homes in I
 - Electrical faults cause ~60% of residential fire incidents in India.
 - Affordable fault detection devices are rare in low-income homes.
 - This project aims to provide early fault detection without IoT/cloud, preventing fires and saving lives.
-- More here: [gap_summary.md](docs\gap_summary.md#safety-gap)
+- More here: [gap_summary.md](docs/gap_summary.md#safety-gap)
 
 ## Key Features
 - Non-invasive EMF sensing – No need to tamper with appliance wiring.
