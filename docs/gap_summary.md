@@ -18,7 +18,7 @@ This project focuses on sensor faults, such as bias, drift, noise, etc. and is f
 - Industrial EMSA tools detect faults but are **expensive** and ***not*** for homes.
 
 ## Gaps in current research
-- No low-cost, EMF-only system for real-time detection of ***faults*** (e.g., arcing, overheating).
+- No low-cost, EMF-only system for early detection of ***faults*** .
 - No public dataset of EMF fault signatures in residential appliances.
 - Few solutions focus on offline, non-IoT systems usable in Indian homes with no Wi-Fi.
 
@@ -26,7 +26,7 @@ This project focuses on sensor faults, such as bias, drift, noise, etc. and is f
 Around ***90%*** of fire-related accidents in the country are caused by electricity[^1], with electrical faults such as loose wiring, overloading and arcing being responsible for around ***60%*** of residential fire incidents in India[^2]. Major cities like Mumbai report that an estimate of 69% of fires were due to the failure of electrical installations[^3]. Electrical accidents claim over 12,500 lives annually in India, averaging roughly 34 deaths per day due to electrocution, according to National Crime Records Bureau (NCRB) data. Yet, most low-income homes lack the necessary tools required to detect these faults before they happen, often due to the lack of affordable options. 
 
 ## How this project fills the gap
-- ESP32 + coil amplifier to capture EMF signatures of household appliances under both normal and fault conditions (arcing, overheating, loose wiring).
+- ESP32 + coil amplifier to capture EMF signatures of household appliances under both normal and fault conditions.
 - Custom dataset collection: Real-world EMF signatures from 3–4 appliances, with controlled fault simulations for ML training.
 - Multi-model ML pipeline: Compared multiple ML model approaches to capture both transient and steady-state anomalies.
 - Hybrid inference strategy:
