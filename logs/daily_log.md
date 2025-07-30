@@ -23,3 +23,16 @@
 
 #### Time Spent: ~3h
 ---
+
+# 2025-7-30 Wednesday
+## Work Done
+- Wrote up the safety procedures
+- Made the circuit schematic for the non-inverting op-amp, added bias for AC (no negative values)
+
+## Next Steps
+- Get safety protocol signed by teacher
+- Get permission for lab access
+- Finish the rest of the circuit
+
+#### Time Spent: ~2.5h
+---
