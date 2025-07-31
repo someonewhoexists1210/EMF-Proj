@@ -36,3 +36,20 @@
 
 #### Time Spent: ~2.5h
 ---
+
+# 2025-7-31 Thurday
+## Work Done
+- Researched frequencies needed to target for EMF detection of faults
+- Separated Harmonic Injections & Transient Surges as I thought they should be separate due to differing frequencies. Originally kept them together due to similar methods of detection and effects.
+- Updated the op-amp circuit so that high pass and low pass are done separately, and U1B is used for buffering of voltage. Changed from LM358 to LM4562
+- Added circuit image for today [2025-07-31](../hardware/schematics/2025-07-31__Improved-Op-Amp.png)
+(Totally forgot yesterday)
+
+
+## Next Steps
+- Get safety protocol signed by teacher
+- Get permission for lab access
+- Finish the rest of the circuit
+
+#### Time Spent: ~2.5h
+---

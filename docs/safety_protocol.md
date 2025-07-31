@@ -16,6 +16,7 @@
 |**Inter‑Turn Short**| Modify motor coil disconnected from mains. Use bench DC supply.|
 |**Capacitor Leakage**| Stress test old capacitor with low‑voltage DC. Use isolation resistor to limit current. Place in acrylic box since caps can burst.|
 |**Harmonic Injection**| Use ESP32 PWM → LC filter to inject harmonics into dummy load (lamp).|
+|**Transient Surges**| Use ESP32 PWM → LC filter |
 
 \[1\]: Acrylic box will let us look through the box and see the setup, while keeping us safe.
 

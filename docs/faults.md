@@ -2,9 +2,12 @@
 |-|-|-|
 | **1. Partial Discharge (PD)**| Silent insulation erosion leading to hidden shorts and wall‑cavity fires.| Early detection of PD can prevent weeks‑ahead breakdowns—stopping fires before visible signs; pro‑active home safety.|
 |**2. Series Arc Fault**| High‑energy sparks at switch/connector contacts ignite nearby flammable materials (wood, curtains).| Arc faults cause \~35,000 U.S. home fires/yr; in India a similar proportion of electrical‑fire incidents—major fire ignition source. |
-| **3. Inter‑turn Motor Short**| Localized hot spots inside motor windings burn insulation, then ignite motor housing.| Motors are ubiquitous; early turn‑short DIagnostics in home fans/mixers prevents appliance fires and costly replacements.|
-|**4. Capacitor Dielectric Aging**| Leakage currents overheat PCB traces in SMPS/CFLs, melting casings and sparking fires.| Aging caps in chargers and lamps are hidden fire risks—detecting them enables timely replacement and prevents ignition.|
-|**5. Harmonic & Transient Surges**| Odd‑harmonics/surges from faulty inverters stress wiring and motors—overheating insulation silently until failure.| Power‑quality faults degrade wiring and appliances over time; early EMF‑based QC can prevent insulation breakdown and fires.| 
+| **3. Inter‑turn Motor Short**| Localized hot spots inside motor windings burn insulation, then ignite motor housing. | Motors are ubiquitous; |
+|**4. Capacitor Dielectric Aging**| Leakage currents overheat PCB traces in SMPS/CFLs, melting casings and sparking fires.| Aging caps in chargers and lamps are hidden fire risks|
+|**5. Harmonic Injection**| Odd‑harmonics/surges from faulty inverters stress wiring and motors—overheating insulation silently until failure.| Power‑quality faults degrade wiring and appliances over time, may cause fires. | 
+|**6. Transient Surges**| High voltage spikes stress insulation, capacitors, and semiconductors. Can cause breakdown of insulation, premature capacitor failure, or burnt PCB traces. Surges may trigger arcs, leading to fires or appliance destruction. | In low‑income homes, lack of surge protection increases risk. |
+
+
 
 
 
@@ -48,10 +51,16 @@
 
 ---
 
-5. ### Harmonic & Transient Surge Injection
-
+5. ### Harmonic Injection 
    **Emulation**: Use an ESP32 PWM output filtered through an LC network (L = 10 mH, C = 0.1 µF) to generate pure 150 Hz (3rd harmonic) and 250 Hz (5th harmonic) signals, plus programmable transient voltage steps.
 
    **How it should mimic the actual faults that happen**: Faulty inverters and non‑linear loads inject odd harmonics into the mains current and produce transient surges when switching events occur. These show as clear spectral peaks at 3× and 5× the fundamental plus occasional step changes. The PWM+LC approach replicates those same harmonic components and transient profiles at low voltage.
 
    **How to test**: First I will record the EMF harmonics from a cheap inverter output under controlled conditions. Then record the PWM‑generated harmonics. Compute and overlay their FFTs to confirm that the peak frequencies and relative amplitudes align within 10% of each other, and that the transient steps produce matching time‑domain signatures.
+
+6. ### Transient Surge Injection
+   **Emulation**: Use ESP32 PWM output to generate programmable transient steps combined with a small LC network to smooth edges.
+
+   **How it should mimic the actual faults that happen**: Transient surges happen when appliances switch on/off or when the grid has sudden disturbances. These surges create short, broadband bursts. PWM‑generated steps replicate the time‑domain spikes and broadband energy only that it is much safer due to low voltage.
+
+   **How to test**:Capture EMF waveform of a real device being switched on/off and capture the PWM‑generated transient waveform. Compare FFT + time‑domain response to confirm spikes and broadband content match in timing and magnitude trends.

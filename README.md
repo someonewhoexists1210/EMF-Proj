@@ -26,7 +26,7 @@ The solution is affordable, non-invasive, and designed for low-income homes in I
 
 <pre>
 /
-├── hardware/           # Circuit diagrams, PCB design, phoyos
+├── hardware/           # Circuit diagrams, PCB design, photos
 ├── firmware/           # ESP32/Arduino code for data collection + Bluetooth
 ├── data/               # Raw EMF data, processed EMF data, metadata.csv for labeling
 ├── notebooks/          # Jupyter notebooks for ML model training/evaluation
