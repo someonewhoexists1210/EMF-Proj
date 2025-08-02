@@ -37,7 +37,7 @@
 #### Time Spent: ~2.5h
 ---
 
-# 2025-7-31 Thurday
+# 2025-7-31 Thursday
 ## Work Done
 - Researched frequencies needed to target for EMF detection of faults
 - Separated Harmonic Injections & Transient Surges as I thought they should be separate due to differing frequencies. Originally kept them together due to similar methods of detection and effects.
@@ -53,3 +53,21 @@
 
 #### Time Spent: ~2.5h
 ---
+
+# 2025-08-02 Saturday
+
+## Work Done
+- Wasn't able to much, but finalized the new roadmap for this project with some changes
+- Added noise cancellation ideas and fault forecasting ideas to the project
+- Decided on using 2 different coils for ranges 30 Hz-10 kHz and 10 kHz-150kHz due to the limited frequency ranges of these coils.
+
+## Learnings / Issues
+- Spent too much time worrying about novelty rather than making hardware progress.
+- Need to keep moving forward on parts procurement and coil winding instead of overthinking.
+
+## Next Steps
+- Finish the coil design and adc choice decisions
+- Sketch reference‐coil layout for noise cancellation and start working on the firmware for ADC logging of three channels (Coil 1, Coil 2, and Reference coil).
+- And get the teacher permission omg (main issue is I can't decide on the teacher to guide me).
+
+#### Time Spent: 3h
