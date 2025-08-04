@@ -71,3 +71,19 @@
 - And get the teacher permission omg (main issue is I can't decide on the teacher to guide me).
 
 #### Time Spent: 3h
+
+# 2025-08-03 Sunday
+
+## Work Done
+- Still was under the weather, but decided more on the future of this project.
+- Decided on the noise cancellation technique. Removed reference coil as it is easier + better to use the same coils to detect before faults, and during faults. (Keep the coil as a control would be better)
+
+## Learnings / Issues
+- Main issue is that there is very less time until IRIS submissions, but I have more ideas.
+
+## Next Steps
+- Talk to my teacher about coil design and choice tommorrow 
+- Make the firmware for the data collection
+- After discussion, order all parts
+
+#### Time Spent: 1h
