@@ -99,3 +99,15 @@
 (I forgot to update yesterday, which is why the commit is 1 day late)
 
 #### Time Spent: 1.5h
+
+# 2025-08-04 Monday
+
+## Work Done
+- Found a better ADC at a lower price, changed circuit
+- Finished circuitry (Only coil left. Will do that next)
+- Added BOM
+
+## Next Steps
+- Write up the firmware, so no time is wasted 
+
+#### Time Spent: 1.5h
