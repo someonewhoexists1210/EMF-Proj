@@ -87,3 +87,15 @@
 - After discussion, order all parts
 
 #### Time Spent: 1h
+
+# 2025-08-04 Monday
+
+## Work Done
+- Researched ADCs, found and added it to the circuit
+
+## Next Steps
+- Talk to my teacher about coil design and choice next week (he is absent for the week)
+
+(I forgot to update yesterday, which is why the commit is 1 day late)
+
+#### Time Spent: 1.5h

@@ -8,3 +8,7 @@
 | Transient Surges | 1 - 100 kHz | Broadband spikes are mainly in this area, sometimes higher, but above 100 kHz, the PCB and cables may cause problems | 
 
 Overall frequency band = 30 - 100 kHz
+
+
+Reason for adc choices:
+MSP3202 - Higher sampling rate than ESP's default ADC, and a relatively cheaper option than other ADC's with the same sampling rate. Limitation: is 10 bit, in the future, will use a better adc.
