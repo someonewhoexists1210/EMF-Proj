@@ -128,3 +128,13 @@
 - Finish entire firmware
 
 #### Time Spent: 2h + 3h
+
+# 2025-08-08 Friday
+
+## Work Done
+- Started sampling firmware
+
+## Next Steps
+- Write up data transfer code
+
+#### Time Spent: 45m

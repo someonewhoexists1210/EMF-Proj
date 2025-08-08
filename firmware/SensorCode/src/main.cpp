@@ -11,37 +11,72 @@
 const char* ssid = "your-SSID";
 const char* password = "your-PASSWORD";
 
-void enableExternalREF() {
-  uint16_t cmd = 0;
-  cmd |= (1 << 2);
-  cmd <<= (16 - 6);
+static const SPISettings ADS_SPI(8000000, MSBFIRST, SPI_MODE0);
+const uint16_t sampleCount = 4096;
+uint16_t samplesA[sampleCount];
+uint16_t samplesB[sampleCount];
 
+bool usingA = true;
+bool readytosend = false;
+
+const uint16_t command = 0xA004; 
+uint16_t startTime;
+
+void sendCmd(uint16_t cmd) {
   digitalWrite(CS, LOW);
-  SPI.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE0));
   SPI.transfer16(cmd);
   digitalWrite(CS, HIGH);
 }
 
-void setup() {
+void sampling(void *pv){
   SPI.begin(SCLK, MISO, MOSI, CS);
-  Serial.begin(115200);
-  
+  SPI.beginTransaction(ADS_SPI);
+  sendCmd(0xA004);
+  delayMicroseconds(10);
 
+  while (1){
+    uint16_t *buf = usingA ? samplesA : samplesB;
+    for (uint16_t i = 0; i < sampleCount; i++) {
+      digitalWrite(CS, LOW);
+      buf[i] = SPI.transfer16(0x0000) >> 4;
+      digitalWrite(CS, HIGH);
+    }
+    usingA = !usingA;
+    readytosend = true;
+  }
+}
+
+
+void transfer(void *pv) {
+  while (1) {
+    if (readytosend) {
+      uint16_t *bufToSend = usingA ? samplesB : samplesA;
+      
+      readytosend = false;
+    }
+    vTaskDelay(10 / portTICK_PERIOD_MS);
+  }
+}
+
+
+void setup() {
   pinMode(CS, OUTPUT);
   digitalWrite(CS, HIGH);
-
-  enableExternalREF();
 
   WiFi.begin(ssid, password);
   while (WiFi.status() != WL_CONNECTED) {
     delay(1000);
-    Serial.println("Connecting to WiFi...");
+    Serial.println(".");
   }
   Serial.println("Connected to WiFi");
+
+  xTaskCreatePinnedToCore(sampling, "Sampler", 4096, NULL, 5, NULL, 1);
 }
 
 void loop() {
-
+  
+  // Process samples (e.g., send over Wi-Fi)
+  // ...
 
 }
 
