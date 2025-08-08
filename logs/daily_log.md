@@ -100,7 +100,7 @@
 
 #### Time Spent: 1.5h
 
-# 2025-08-04 Monday
+# 2025-08-05 Tuesday
 
 ## Work Done
 - Found a better ADC at a lower price, changed circuit
@@ -111,3 +111,20 @@
 - Write up the firmware, so no time is wasted 
 
 #### Time Spent: 1.5h
+
+# 2025-08-06 to 07 Wednesday + Thursday
+
+## Issues
+- When starting the firmware, realized I needed double sampling rate than max frequency of AC signal
+- The ADC I was using (ADC121C021CIMM) only has ~190 ksps sampling rate, but i need at least 150 kHz x 2 = 300 ksps of usable sampling rate.
+
+## Work Done
+- Upgraded ADC to ADS8028, which is also 12 bit but has 1 msps of sampling rate. 
+- Changed circuit to use ADS8028 instead of ADC121C021CIMM
+- Also decided to use ADS8028 for both coils, to 1. Make sure ADC quality doesnt affect ML, and 2. ADS8028 will offer better resolution than ESP's.
+- Started firmware
+
+## Next Steps
+- Finish entire firmware
+
+#### Time Spent: 2h + 3h

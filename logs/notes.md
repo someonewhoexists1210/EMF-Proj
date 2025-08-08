@@ -13,4 +13,6 @@ Overall frequency band = 30 - 100 kHz
 Reason for adc choices:
 ~~MSP3202 - Higher sampling rate than ESP's default ADC, and a relatively cheaper option than other ADC's with the same sampling rate. Limitation: is 10 bit, in the future, will use a better adc.~~
 
-ADC121C021CIMK - Has 12-bit resolution, which is an upgrade from MSP3202's 10-bit, while actually being cheaper and an almost double maximum sampling rate. ~₹250 for this compared to the ~₹320 for the mcp3202.
+~~ADC121C021CIMK - Has 12-bit resolution, which is an upgrade from MSP3202's 10-bit, while actually being cheaper and an almost double maximum sampling rate. ~₹250 for this compared to the ~₹320 for the mcp3202.~~
+
+ADS8028: Better sampling rate (1 msps), which is needed for fully reconstructing the signal of 150 kHz
