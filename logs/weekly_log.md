@@ -18,3 +18,22 @@
 - Once that is done, order all the parts
 - Finish firmware for data collection and output to laptop
 - Hopefully start building once parts arrive
+
+# Week 1: Aug 4 - August 10
+
+## Tasks Done
+- Finialized ADC and circuit
+- Talked to teacher, still pending coil design
+- Started firmware
+
+## Data
+- NA
+
+## Problems
+- Wasn't able to do much this week
+- Kept switching on ADC choice
+
+## Plan for next week
+- Finish firmware
+- Order parts as soon as possible (Though I'm debating whether to order now or once coil is decide or after emulation hardware is decided)
+- Start setting up emulation of different faults

@@ -138,3 +138,17 @@
 - Write up data transfer code
 
 #### Time Spent: 45m
+
+# 2025-08-11 Monday
+
+## Issues
+- Firmware may not be optimized enough
+- Can't use HTTP, will have to use WebSocket
+
+## Work Done
+- Wrote up the entire firmware, with sampling and transfer.
+
+## Next Steps
+- Need to finish the control panel part of the firmware
+
+#### Time Spent: 2h
