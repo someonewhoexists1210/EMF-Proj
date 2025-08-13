@@ -154,7 +154,7 @@
 #### Time Spent: 2h
 
 
-# 2025-08-11 Tuesday
+# 2025-08-12 Tuesday
 
 ## Issues
 - Ran into a practical problem of the ADC not being able to process both signals simultaneously
@@ -170,3 +170,22 @@
 - Order parts
 
 #### Time Spent: 30m
+
+# 2025-08-13 Wednesday
+
+## Issues
+- There was a voltage discrepancy with the 5v and 3.3v esp32
+- LM4562 couldn't support 3.3v single supply
+- Not enough SPI lines for separate SD SPI and ADC SPIs
+
+## Work Done
+- Changed every component to fit 3.3v, include changing the op amp to TLV9061
+- Added ADC to circuit
+- Added MicroSD card slot to circuit
+- Used ESP32's SD_MMC for the MicroSD connections and moved all ADC SPI lines to different pins
+
+## Next Steps
+- Complete the firmware planning for this
+- Order parts
+
+#### Time Spent: 4h
