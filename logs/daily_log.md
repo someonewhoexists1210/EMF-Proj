@@ -152,3 +152,21 @@
 - Need to finish the control panel part of the firmware
 
 #### Time Spent: 2h
+
+
+# 2025-08-11 Tuesday
+
+## Issues
+- Ran into a practical problem of the ADC not being able to process both signals simultaneously
+- Problem of websockets slowing down signal sampling speed
+
+## Work Done
+- Discussed solutions for above issues
+- Decided on using 2 ADCs
+- Decided on using a SD card to first write high freq signals to SD card, then stream to device.
+
+## Next Steps
+- Figure out firmware
+- Order parts
+
+#### Time Spent: 30m
