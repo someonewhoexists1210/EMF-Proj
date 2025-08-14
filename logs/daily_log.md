@@ -189,3 +189,19 @@
 - Order parts
 
 #### Time Spent: 4h
+
+# 2025-08-14 Thursday
+
+## Issues
+- Couldn't find the parts with the specs for the capacitors I needed
+
+## Work Done
+- Ordered all of the parts, will arrive in a few days
+- Didn't order capacitors yet, will check if school has them first
+- Changed the REF3333 module as it was too expensive, replaced with TL431D (Only 1 needed)
+
+## Next Steps
+- Complete the firmware
+- Build circuit once parts arrive
+
+#### Time Spent: 2.5h
