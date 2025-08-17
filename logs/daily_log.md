@@ -219,3 +219,15 @@
 - Make and order the coil parts
 
 #### Time Spent: 4.5h
+
+
+# 2025-08-17 Sunday
+
+## Work Done
+- Worked on the sending part of the firmware and stop
+
+## Next Steps
+- Continue with the firmware and the python server
+- Make the reading part, which converts data into csv
+
+#### Time Spent: 3h

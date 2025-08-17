@@ -54,6 +54,8 @@ static const char *TAG = "EMF_FW";
 // ---- Sampling rates ----
 #define LOW_SPS            25000 
 #define HIGH_SPS           350000
+#define LOW_SAMPLE_INTERVAL_US (1000000 / LOW_SPS)
+#define HIGH_SAMPLE_INTERVAL_US   (1000000 / HIGH_SPS)
 
 #define ADS_SPI_CLOCK_HZ   6000000 // ~6 MHz
 #define MCP_SPI_CLOCK_HZ   1000000 // ~1 MHz
@@ -78,6 +80,8 @@ static uint16_t *highA = NULL;
 static uint16_t *highB = NULL;
 static uint16_t *lowA  = NULL;
 static uint16_t *lowB  = NULL;
+static uint64_t *lowA_times = NULL;
+static uint64_t *lowB_times = NULL;
 
 // Control flags
 static volatile bool running = false;
@@ -86,6 +90,14 @@ static volatile bool low_using_A = true;
 // Synchronization
 static SemaphoreHandle_t    sem_low_full;   // signals low buffer full
 static QueueHandle_t        q_high_full;    // queue of completed high buffers
+
+static uint64_t tA_start_us = 0;
+static uint64_t tB_start_us = 0;
+
+static EventGroupHandle_t sd_events;
+#define SD_EVENT_CLOSED (1<<0)
+static volatile bool stop_requested = false;
+
 
 // Low sampler machinery
 static TaskHandle_t         low_sampler_task_h = NULL;
@@ -103,11 +115,22 @@ static FILE *sd_fp = NULL;
 static httpd_handle_t server = NULL;
 static int ws_fd = -1;
 
+// Timing
+static uint64_t t0_us = 0;
+
 // Utility struct to pass buffer completions
 typedef struct {
     uint16_t *buf;
     size_t samples; // number of 16-bit samples
+    uint64_t time;
 } high_chunk_t;
+
+typedef struct __attribute__((packed)) {
+    uint64_t time;     // relative start timestamp (us)
+    uint16_t samples;  // valid samples in this chunk
+    uint8_t  adc;      // ADC id (0 or 1)
+} chunk_header_t;
+
 
 // ===================== WiFi =====================
 static void wifi_init_sta(void) {
@@ -223,18 +246,23 @@ static inline uint16_t mcp3201_read_sample(void) {
 // ===================== Low-frequency sampler =====================
 static void low_sampler_task(void *arg) {
     uint16_t *cur = lowA;
+    uint64_t *time_buf = lowA_times;
+
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         if (!running) continue;
-        cur[low_idx++] = mcp3201_read_sample();
+        cur[low_idx] = mcp3201_read_sample();
+        time_buf[low_idx++] = get_rel_us();
         if (low_idx >= LOW_BUF_SAMPLES) {
             // Buffer full
             if (cur == lowA) {
                 low_using_A = true;
                 cur = lowB;
+                time_buf = lowB_times;
             } else {
                 low_using_A = false;
                 cur = lowA;
+                time_buf = lowA_times;
             }
             low_idx = 0;
             xSemaphoreGive(sem_low_full);
@@ -285,7 +313,10 @@ static void high_dma_task(void *arg) {
 
     // Queue both to prime the pump
     ESP_ERROR_CHECK(spi_device_queue_trans(spi_ads, &tA, portMAX_DELAY));
+    uint64_t tA_start_us = get_rel_us();
+
     ESP_ERROR_CHECK(spi_device_queue_trans(spi_ads, &tB, portMAX_DELAY));
+    uint64_t tB_start_us = get_rel_us();
 
     while (1) {
         spi_transaction_t *ret_t = NULL;
@@ -294,22 +325,41 @@ static void high_dma_task(void *arg) {
             if (running) {
                 high_chunk_t chunk = {
                     .buf = (uint16_t*)ret_t->rx_buffer,
-                    .samples = HIGH_BUF_SAMPLES
+                    .samples = HIGH_BUF_SAMPLES,
+                    .time = (ret_t == &tA) ? tA_start_us : tB_start_us
                 };
                 xQueueSend(q_high_full, &chunk, portMAX_DELAY);
-            }
 
-            if (ret_t == &tA) {
-                ESP_ERROR_CHECK(spi_device_queue_trans(spi_ads, &tA, portMAX_DELAY));
-            } else {
-                ESP_ERROR_CHECK(spi_device_queue_trans(spi_ads, &tB, portMAX_DELAY));
+                if (ret_t == &tA) {
+                    ESP_ERROR_CHECK(spi_device_queue_trans(spi_ads, &tA, portMAX_DELAY));
+                    tA_start_us = get_rel_us();
+                } else {
+                    ESP_ERROR_CHECK(spi_device_queue_trans(spi_ads, &tB, portMAX_DELAY));
+                    tB_start_us = get_rel_us();
+                }
+            }
+            else {
+                int64_t now_us = esp_timer_get_time() - get_rel_us();
+                int64_t elapsed_us;
+                if (ret_t == &tA) {
+                    elapsed_us = now_us - tA_start_us;
+                } else {
+                    elapsed_us = now_us - tB_start_us;
+                }
+
+                size_t samples_valid = elapsed_us / 3; 
+                if (samples_valid > HIGH_BUF_SAMPLES) samples_valid = HIGH_BUF_SAMPLES;
+
+                high_chunk_t last_chunk = {
+                    .buf = (uint16_t*)ret_t->rx_buffer,
+                    .samples = samples_valid,
+                    .time = (ret_t == &tA) ? tA_start_us : tB_start_us
+                };
+
+                xQueueSend(q_high_full, &last_chunk, portMAX_DELAY);
             }
         }
     }
-}
-
-static void high_dma_stop(void) {
-    // will focus more tmr
 }
 
 // ===================== SD writer task =====================
@@ -321,14 +371,46 @@ static void sd_writer_task(void *arg) {
 
     high_chunk_t chunk;
     while (1) {
-        if (xQueueReceive(q_high_full, &chunk, portMAX_DELAY) == pdTRUE) {
+        if (xQueueReceive(q_high_full, &chunk, pdMS_TO_TICKS(500)) == pdTRUE) {
             if (sd_fp && running) {
+                if (chunk.samples == 0) continue; // no samples to write
+
+                chunk_header_t hdr;
+                hdr.time = chunk.time;
+                hdr.samples = (uint16_t)chunk.samples;
+                hdr.adc = 1;
+
+                size_t wrote_hdr = fwrite(&hdr, sizeof(hdr), 1, sd_fp);
+                if (wrote_hdr != 1) {
+                    ESP_LOGE(TAG, "SD write header failed: %u", (unsigned)wrote_hdr);
+                }
+
                 size_t wrote = fwrite(chunk.buf, sizeof(uint16_t), chunk.samples, sd_fp);
                 if (wrote != chunk.samples) {
                     ESP_LOGE(TAG, "SD write short: %u/%u", (unsigned)wrote, (unsigned)chunk.samples);
                 }
-                fflush(sd_fp); // is a bit slow, but safer
             }
+        } else{
+            if (stop_requested){
+                while (xQueueReceive(q_high_full, &chunk, 0) == pdTRUE) {
+                    if (sd_fp && chunk.samples) {
+                        chunk_header_t hdr;
+                        hdr.time = chunk.time;
+                        hdr.samples = (uint16_t)chunk.samples;
+                        hdr.adc = 1;
+                        fwrite(&hdr, sizeof(hdr), 1, sd_fp);
+                        fwrite(chunk.buf, sizeof(uint16_t), chunk.samples, sd_fp);
+                    }
+                }
+                if (sd_fp) {
+                    fflush(sd_fp);
+                    fclose(sd_fp);
+                    sd_fp = NULL;
+                }
+                xEventGroupSetBits(sd_events, SD_EVENT_CLOSED);
+                stop_requested = false;
+            }
+
         }
     }
 }
@@ -360,30 +442,58 @@ static esp_err_t ws_handler(httpd_req_t *req) {
             ESP_LOGI(TAG, "START received");
         } else if (strcasecmp((char*)buf, "STOP") == 0) {
             ESP_LOGI(TAG, "STOP received");
+            stop_requested = true;
             running = false; // hard stop sampling immediately
-            if (sd_fp) { fflush(sd_fp); fclose(sd_fp); sd_fp = NULL; }
+            EventBits_t bits = xEventGroupWaitBits(sd_events, SD_EVENT_CLOSED, pdTRUE, pdTRUE, pdMS_TO_TICKS(5000));
 
+            if (!(bits & SD_EVENT_CLOSED)) {
+                ESP_LOGI(TAG, "SD file close timeout");
+                return ESP_ERR_TIMEOUT;
+            }
             FILE *rf = fopen(SD_DATA_PATH, "rb");
             if (rf) {
-                const size_t CHUNK = 4096;
-                uint8_t *rbuf = malloc(CHUNK);
-                if (rbuf) {
-                    size_t n;
-                    while ((n = fread(rbuf, 1, CHUNK, rf)) > 0) {
-                        httpd_ws_frame_t out = {
-                            .type = HTTPD_WS_TYPE_BINARY,
-                            .payload = rbuf,
-                            .len = n
-                        };
-                        
-                        httpd_ws_send_frame_async(server, ws_fd, &out);
-                        vTaskDelay(1);
+                while (1) {
+                    uint64_t time;
+                    size_t read_t = fread(&time, sizeof(uint64_t), 1, rf);
+                    uint16_t samples_count;
+                    size_t read_s = fread(&samples_count, sizeof(uint16_t), 1, rf);
+                    uint8_t adc_code;
+                    size_t read_a = fread(&adc_code, sizeof(uint8_t), 1, rf);
+
+                    if (read_t != 1 || read_s != 1 || read_a != 1) break;
+
+                    uint16_t *data_buf = malloc(samples_count * sizeof(uint16_t));
+                    size_t read_data = fread(data_buf, sizeof(uint16_t), samples_count, rf);
+                    if (read_data == samples_count) {
+                        ESP_LOGI(TAG, "SD read: data=%p", data_buf);
+
+                        // Package time, sample_count, adc_code, and data_buf into a single buffer
+                        size_t payload_size = sizeof(uint64_t) + sizeof(uint16_t) + sizeof(uint8_t) + samples_count * sizeof(uint16_t);
+                        uint8_t *payload = malloc(payload_size);
+                        if (payload) {
+                            size_t offset = 0;
+                            memcpy(payload + offset, &time, sizeof(uint64_t));
+                            offset += sizeof(uint64_t);
+                            memcpy(payload + offset, &samples_count, sizeof(uint16_t));
+                            offset += sizeof(uint16_t);
+                            memcpy(payload + offset, &adc_code, sizeof(uint8_t));
+                            offset += sizeof(uint8_t);
+                            memcpy(payload + offset, data_buf, samples_count * sizeof(uint16_t));
+
+                            httpd_ws_frame_t ws_frame = {
+                                .type = HTTPD_WS_TYPE_BINARY,
+                                .payload = payload,
+                                .len = payload_size
+                            };
+                            httpd_ws_send_frame_async(server, ws_fd, &ws_frame);
+
+                            
+                        }
+                    } else {
+                        ESP_LOGE(TAG, "SD read data failed");
                     }
-                    free(rbuf);
+                    free(data_buf);
                 }
-                fclose(rf);
-                rf = fopen(SD_DATA_PATH, "wb");
-                if (rf) fclose(rf);
             }
 
             sd_fp = fopen(SD_DATA_PATH, "wb");
@@ -422,19 +532,31 @@ static httpd_handle_t start_webserver(void) {
 }
 
 // Send low-frequency buffer over WS
-static void ws_send_low_buffer(uint16_t *buf, size_t samples) {
+static void ws_send_low_buffer(uint16_t *buf, uint64_t *time_buf, size_t samples) {
     if (server && ws_fd >= 0) {
+        size_t payload_size = sizeof(size_t) + samples * (sizeof(uint16_t) + sizeof(uint64_t)) + 1;
+        uint8_t *payload = malloc(payload_size);
+        payload[0] = (uint8_t)samples; // first byte is sample count
+        if (!payload) return;
+        for (size_t i = 0; i < samples; ++i) {
+            memcpy(payload + i * (2 + 8) + sizeof(size_t), &buf[i], sizeof(uint16_t));
+            memcpy(payload + i * (2 + 8) + sizeof(uint16_t) + sizeof(size_t), &time_buf[i], sizeof(uint64_t));
+        }
+        payload[payload_size - 1] = 0;  // ADC code
+
         httpd_ws_frame_t out = {
             .type = HTTPD_WS_TYPE_BINARY,
-            .payload = (uint8_t*)buf,
-            .len = samples * sizeof(uint16_t)
+            .payload = payload,
+            .len = payload_size
         };
         httpd_ws_send_frame_async(server, ws_fd, &out);
+        free(payload);
     }
 }
 
 // ===================== App Main =====================
 void app_main(void) {
+    t0_us = esp_timer_get_time();
     ESP_ERROR_CHECK(nvs_flash_init());
     wifi_init_sta();
 
@@ -452,7 +574,10 @@ void app_main(void) {
     highB = heap_caps_malloc(HIGH_BUF_SAMPLES * sizeof(uint16_t), MALLOC_CAP_DMA);
     lowA  = heap_caps_malloc(LOW_BUF_SAMPLES  * sizeof(uint16_t), MALLOC_CAP_8BIT);
     lowB  = heap_caps_malloc(LOW_BUF_SAMPLES  * sizeof(uint16_t), MALLOC_CAP_8BIT);
-    if (!highA || !highB || !lowA || !lowB) {
+    lowA_times = heap_caps_malloc(LOW_BUF_SAMPLES  * sizeof(uint64_t), MALLOC_CAP_8BIT);
+    lowB_times = heap_caps_malloc(LOW_BUF_SAMPLES  * sizeof(uint64_t), MALLOC_CAP_8BIT);
+    
+    if (!highA || !highB || !lowA || !lowB || !lowA_times || !lowB_times) {
         ESP_LOGE(TAG, "Buffer allocation failed");
         abort();
     }
@@ -465,6 +590,8 @@ void app_main(void) {
     xTaskCreatePinnedToCore(low_sampler_task, "low_sampler", 4096, NULL, 8, &low_sampler_task_h, 0);
     xTaskCreatePinnedToCore(high_dma_task,   "high_dma",    4096, NULL, 9, &high_dma_task_h, 1);
     xTaskCreatePinnedToCore(sd_writer_task,  "sd_writer",   4096, NULL, 7, &sd_writer_task_h, 1);
+
+    sd_events = xEventGroupCreate();
 
     // Web server
     start_webserver();
@@ -479,12 +606,17 @@ void app_main(void) {
         if (xSemaphoreTake(sem_low_full, pdMS_TO_TICKS(1000)) == pdTRUE) {
             // Send the just-filled buffer
             if (low_using_A) {
-                ws_send_low_buffer(lowA, LOW_BUF_SAMPLES);
+                ws_send_low_buffer(lowA, lowA_times, LOW_BUF_SAMPLES);
             } else {
-                ws_send_low_buffer(lowB, LOW_BUF_SAMPLES);
+                ws_send_low_buffer(lowB, lowB_times, LOW_BUF_SAMPLES);
             }
         }
     }
+}
+
+// Returns the current relative microsecond timestamp
+static inline uint64_t get_rel_us(void) {
+    return esp_timer_get_time() - t0_us;
 }
 
 // ---- ADS8028 control word builder ----
