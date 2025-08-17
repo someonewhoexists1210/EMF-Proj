@@ -205,3 +205,17 @@
 - Build circuit once parts arrive
 
 #### Time Spent: 2.5h
+
+# 2025-08-16 Saturday
+
+## Work Done
+- Found capacitors online yesterday, so ordered them as well
+- Wrote up the first version of the firmware
+
+## Next Steps
+- Wait for parts to arrive (Expected in around a week)
+- Build circuit once parts arrive
+- Test the firmware
+- Make and order the coil parts
+
+#### Time Spent: 4.5h
