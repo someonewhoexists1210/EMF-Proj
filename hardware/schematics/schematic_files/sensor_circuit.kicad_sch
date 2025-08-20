@@ -4506,6 +4506,26 @@
 		)
 		(uuid "fb568f96-d5ea-49a6-aa61-2cae08bc0c7e")
 	)
+	(label "10 kHz - 150 kHz"
+		(at 63.5 127 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "2648f7a1-63e8-434b-bee0-141547f47005")
+	)
+	(label "30 Hz - 10 kHz"
+		(at 63.5 57.15 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "2954c8e3-e530-4184-9b05-f738620ac392")
+	)
 	(label "COIL A"
 		(at 22.86 73.66 0)
 		(effects

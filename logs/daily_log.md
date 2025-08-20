@@ -231,3 +231,15 @@
 - Make the reading part, which converts data into csv
 
 #### Time Spent: 3h
+
+# 2025-08-18 - 2025-08-20 Monday-Wednesday
+
+## Work Done
+- Parts have arrived
+- Practiced soldering small components to prepare for assembling the EMF detection circui
+- Started planning setup on perfboard
+
+## Next Steps
+- Make the full circuit
+
+#### Time Spent: 3h
