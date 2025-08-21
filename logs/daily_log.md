@@ -243,3 +243,16 @@
 - Make the full circuit
 
 #### Time Spent: 3h
+
+# 2025-08-21 Thursday
+
+## Work Done
+- Worked on the buffer part for bias.
+
+## Issues
+- Forgot to order tools and supplies like copper wires
+
+## Next Steps
+- Continue with this.
+
+#### Time Spent: 3h
