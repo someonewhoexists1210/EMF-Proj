@@ -56,3 +56,17 @@
 - Order coil parts
 - Assemble the rest of the circuit
 - Test my firmware with the circuit
+
+# Week 3: Aug 18 - August 24
+
+## Tasks Done
+- Started small assembly
+- Simulated circuit design, all checked
+
+## Data
+- NA
+
+## Plan for next week
+- Assemble full circuit quickly
+- Wound coil (coil parts arrived, but not decided on how to set up)
+- Start data extraction

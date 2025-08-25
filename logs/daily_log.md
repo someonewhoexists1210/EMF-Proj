@@ -256,3 +256,17 @@
 - Continue with this.
 
 #### Time Spent: 3h
+
+# 2025-08-22 - 2025-08-24 Friday-Sunday
+
+## Work Done
+- Circuitry parts arrived on Sunday
+- Checked circuit through SPICE simulations
+
+## Issues
+- SPICE simulations revealed an error with connecting both signal chains to 1 bias buffer due to mixing of AC signals
+
+## Next Steps
+- Assemble the circuit
+
+#### Time Spent: 3h + 5h
