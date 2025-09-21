@@ -65,7 +65,7 @@ static const char *TAG = "EMF_FW";
 
 // ---- Buffer sizes (ping-pong) ----
 #define HIGH_BUF_SAMPLES   16384  
-#define LOW_BUF_SAMPLES    2048
+#define LOW_BUF_SAMPLES    16384
 
 // ---- File path for raw high-frequency data ----
 #define SD_DATA_PATH       SD_MOUNT_POINT "/data.bin"
@@ -117,6 +117,7 @@ typedef struct {
     uint64_t time;
     uint16_t adc;
     uint16_t samples;
+    uint64_t padding;
     uint16_t buf[MAX(HIGH_BUF_SAMPLES, LOW_BUF_SAMPLES)];
 } data_chunk_t;
 
@@ -366,7 +367,7 @@ static void high_dma_task(void *arg) {
                     .buf = (uint16_t*)ret_t->rx_buffer,
                     .samples = samples_valid,
                     .time = (ret_t == &tA) ? tA_start_us : tB_start_us,
-                    .adc = (ret_t == &tA) ? 0 : 1
+                    .adc = 0
                 };
 
                 xQueueSend(q_high_full, &last_chunk, portMAX_DELAY);
@@ -376,12 +377,23 @@ static void high_dma_task(void *arg) {
 }
 
 // ===================== SD writer task =====================
+static void write_to_sd(data_chunk_t *chunk) {
+    if (!sd_fp || !running || !chunk->samples) return;
+    chunk->padding = 0;  // Add padding field
+
+    size_t wrote_hdr = fwrite(chunk, sizeof(data_chunk_t), 1, sd_fp);
+    if (wrote_hdr != 1) {
+        ESP_LOGE(TAG, "SD write header failed: %u", (unsigned)wrote_hdr);
+    }
+}
+
 static void sd_writer_task(void *arg) {
     sd_fp = fopen(SD_DATA_PATH, "wb");
     if (!sd_fp) {
         ESP_LOGE(TAG, "Failed to open SD file for writing");
+    } else {
+        ESP_LOGI(TAG, "SD file opened for writing");
     }
-
     
     QueueSetHandle_t qset = xQueueCreateSet(16);
     xQueueAddToSet(q_high_full, qset);
@@ -394,67 +406,23 @@ static void sd_writer_task(void *arg) {
         QueueSetMemberHandle_t which = xQueueSelectFromSet(qset, pdMS_TO_TICKS(500));
         if (which == q_high_full && xQueueReceive(q_high_full, &hch, 0) == pdTRUE) {
             if (sd_fp && running && hch.samples) {
-
-                data_chunk_t data;
-                data.time = hch.time;
-                data.samples = (uint16_t)hch.samples;
-                data.adc = 0;
-                memcpy(data.buf, hch.buf, hch.samples * sizeof(uint16_t));
-
-                size_t wrote_hdr = fwrite(&data, sizeof(data), 1, sd_fp);
-                uint8_t pad[5] = {0};
-                size_t wrote_pad = fwrite(pad, 1, 5, sd_fp);
-                if (wrote_hdr != 1 || wrote_pad != 5) {
-                    ESP_LOGE(TAG, "HIGH FREQ SD write header failed: %u", (unsigned)wrote_hdr);
-                }
-
-                size_t wrote = fwrite(hch.buf, sizeof(uint16_t), hch.samples, sd_fp);
-                if (wrote != hch.samples) {
-                    ESP_LOGE(TAG, "HIGH FREQ SD write short: %u/%u", (unsigned)wrote, (unsigned)hch.samples);
-                }
+                write_to_sd(&hch);
             }
         } else if (which == q_low_full && xQueueReceive(q_low_full, &lch, 0) == pdTRUE) {
             if (sd_fp && running && lch.samples) {
-
-                data_chunk_t data;
-                data.time = lch.time;
-                data.samples = (uint16_t)lch.samples;
-                data.adc = 1;
-                memcpy(data.buf, lch.buf, lch.samples * sizeof(uint16_t));
-
-                size_t wrote_hdr = fwrite(&data, sizeof(data), 1, sd_fp);
-                if (wrote_hdr != 1) {
-                    ESP_LOGE(TAG, "LOW FREQ SD write header failed: %u", (unsigned)wrote_hdr);
-                }
-
-                size_t wrote = fwrite(lch.buf, sizeof(uint16_t), lch.samples, sd_fp);
-                if (wrote != lch.samples) {
-                    ESP_LOGE(TAG, "LOW FREQ SD write short: %u/%u", (unsigned)wrote, (unsigned)lch.samples);
-                }
+                write_to_sd(&lch);
             }
 
         } else{
             if (stop_requested){
                 while (xQueueReceive(q_high_full, &hch, 0) == pdTRUE) {
                     if (sd_fp && hch.samples) {
-                        data_chunk_t data;
-                        data.time = hch.time;
-                        data.samples = (uint16_t)hch.samples;
-                        data.adc = 1;
-                        memcpy(data.buf, hch.buf, hch.samples * sizeof(uint16_t));
-                        fwrite(&data, sizeof(data), 1, sd_fp);
-                        fwrite(hch.buf, sizeof(uint16_t), hch.samples, sd_fp);
+                        write_to_sd(&hch);
                     }
                 }
                 while (xQueueReceive(q_low_full, &lch, 0) == pdTRUE) {
                     if (sd_fp && lch.samples) {
-                        data_chunk_t data;
-                        data.time = lch.time;
-                        data.samples = (uint16_t)lch.samples;
-                        data.adc = 1;
-                        memcpy(data.buf, lch.buf, lch.samples * sizeof(uint16_t));
-                        fwrite(&data, sizeof(data), 1, sd_fp);
-                        fwrite(lch.buf, sizeof(uint16_t), lch.samples, sd_fp);
+                        write_to_sd(&lch);
                     }
                 }
                 if (sd_fp) {
@@ -465,7 +433,6 @@ static void sd_writer_task(void *arg) {
                 xEventGroupSetBits(sd_events, SD_EVENT_CLOSED);
                 stop_requested = false;
             }
-
         }
     }
 }

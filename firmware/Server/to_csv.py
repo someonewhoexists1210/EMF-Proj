@@ -2,8 +2,8 @@
 import io
 import argparse, struct, csv, os, sys
 
-HEADER = struct.Struct("<QHBxxxxx")  # time_us (uint64), samples (uint16), adc (uint8), 5 pad bytes = 16 bytes total
-SAMPLE_BYTES = 2  # uint16_t per sample, little-endian
+HEADER = struct.Struct("<QHHxxxx") # time (uint64), samples (uint16), adc (uint16), 4 bytes padding, total 16 bytes
+SAMPLE_BYTES = 2  # uint16_t per sample
 
 def positive_float(x: str) -> float:
     try:
