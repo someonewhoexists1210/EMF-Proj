@@ -270,3 +270,22 @@
 - Assemble the circuit
 
 #### Time Spent: 3h + 5h
+
+# 2025-09-21 Sunday
+
+## Work Done
+- Finalized perfboard partitioning into 3–4 boards: A (low-band + MCP3201), B (high-band), C (ADS8028 + VPP buffer + AGND↔DGND star), D (ESP32 + microSD).
+- Locked decoupling rules: 0.1 µF pin-to-pin (V+→that IC’s GND pin), bulk 4.7–10 µF to same nodes.
+- ADC input interface standardized: 50 Ω at the ADC pin, 100–330 pF from the pin-side to the ADC’s own GND pin.
+- VPP delivery plan: VPP|GND Dupont; at destination VPP→10 Ω→(10 µF || 0.1 µF) to op-amp GND pin node.
+- Wiring targets for shortlist: decoupler legs ≤10 mm; ADC RC legs ≤10 mm; SPI ≤15–20 cm with 33–68 Ω series at ESP32 if needed.
+- Made changes to the firmware
+
+## Issues
+- None blocked; soldering deferred by planning and parts handling. I feel like this was too much of a deferrence, so will try to cover up.
+
+## Next Steps (2025-09-15)
+- Solder Boards A/B/C/D as per plan; capture photos and mid-rail measurements.
+- SPI smoke tests with MCP3201 and ADS8028; dump CSV to SD.
+
+#### Time Spent: 15-20h

@@ -70,3 +70,16 @@
 - Assemble full circuit quickly
 - Wound coil (coil parts arrived, but not decided on how to set up)
 - Start data extraction
+
+# Week 6: Sept 15-21
+
+## Tasks Done
+- Finalized perfboard layout for A/B/C/D.
+- Documented decoupling, ADC input RC, VPP distribution, and wiring length limits.
+- Edited firmware
+
+## Data
+- NA (planning week)
+
+## Plan for next week
+- Assemble all boards, run SPI smoke tests, measure idle noise floor.
