@@ -1,6 +1,10 @@
 # EMF-Based Fault Detection in Household Appliances
 _A Low-Cost, Non-Invasive Hybrid ML System for Preventing Electrical Hazards_
 
+### *Status*
+
+Paused (July–November 2025). The sensor front end, ESP32 firmware and data pipeline were built and iterated through eight schematic revisions, but hardware integration problems stopped the project before experimental validation. The ML classification and mobile app below were planned and never built.
+
 ## Overview
 This project explores the use of electromagnetic field (EMF) patterns to detect electrical faults (e g., arcing, overheating, loose connections) in household appliances.
 
@@ -14,7 +18,7 @@ The solution is affordable, non-invasive, and designed for low-income homes in I
 - This project aims to provide early fault detection without IoT/cloud, preventing fires and saving lives.
 - More here: [gap_summary.md](docs/gap_summary.md#safety-gap)
 
-## Key Features
+## Design
 - Non-invasive EMF sensing – No need to tamper with appliance wiring.
 - Hybrid ML inference:
   - High-accuracy mode: ESP32 streams EMF data via Bluetooth to a smartphone app running a TensorFlow Lite CNN.
@@ -29,9 +33,7 @@ The solution is affordable, non-invasive, and designed for low-income homes in I
 ├── hardware/           # Circuit diagrams, PCB design, photos
 ├── firmware/           # ESP32/Arduino code for data collection + Bluetooth
 ├── data/               # Raw EMF data, processed EMF data, metadata.csv for labeling
-├── notebooks/          # Jupyter notebooks for ML model training/evaluation
-├── app/                # Mobile app
-├── docs/               # Gap summary, IRIS/ISEF documents
+├── docs/               # Gap summary,
 ├── logs/               # Weekly progress logs
 └── README.md         
 </pre>
